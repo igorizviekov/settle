@@ -7,9 +7,12 @@
 - simulated pay-by-bank, with automatic expiry of unpaid orders after 10 minutes
 - confirmation emails, refunds and order history
 
+The production architecture, technical decisions, assumptions, known limitations, testing approach, production readiness and AI usage are in [SOLUTION.md](SOLUTION.md).  
+A transcript from a session with AI is in [ai-session-transcript.md](ai-session-transcript.md).
+
 ## Run it locally
 
-You need Docker with Compose v2 running. From the repo root:
+You need Docker with Compose v2 running, and Node.js 22+ for the `npm` commands. From the repo root:
 
 ```bash
 npm start

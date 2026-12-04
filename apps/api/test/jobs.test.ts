@@ -82,6 +82,43 @@ describe('job runner', () => {
 });
 
 describe('notifications', () => {
+  it('a confirmation email that keeps failing leaves the order paid, and the customer can resend it', async () => {
+    const api = apiClient(ctx.app);
+    const cookie = await signIn(ctx.app, 'oliver.bennett@example.com');
+    const mouse = await productId(ctx.pool, 'Glide Wireless Ergonomic Mouse');
+    const order = (await api.placeOrder(cookie, [{ productId: mouse, quantity: 1 }])).json();
+    await api.pay(cookie, order.id);
+    await ctx.pool.query(`UPDATE jobs SET max_attempts = 1 WHERE dedupe_key = $1`, [jobKeys.confirmation(order.id)]);
+
+    const failing = createHandlers({
+      pool: ctx.pool,
+      mailer: {
+        send: async () => {
+          throw new Error('SMTP 421 service unavailable');
+        },
+      },
+      refunds: createSimulatedRefundGateway(ctx.pool),
+    });
+    const r = runner(failing.send_order_confirmation);
+    r.start();
+    await waitFor(async () => (await jobByKey(jobKeys.confirmation(order.id))).status === 'dead');
+    await r.stop();
+
+    const detail = (await api.order(cookie, order.id)).json();
+    expect(detail.paymentStatus).toBe('paid');
+    expect(detail.status).toBe('confirmed');
+    expect(detail.confirmationEmail.status).toBe('failed');
+    expect(detail.availableActions).toContain('resend_confirmation');
+
+    const resend = await ctx.app.inject({
+      method: 'POST',
+      url: `/api/orders/${order.id}/confirmation-email`,
+      headers: { cookie },
+    });
+    expect(resend.statusCode).toBe(202);
+    expect((await jobByKey(jobKeys.confirmation(order.id))).status).toBe('queued');
+  });
+
   it('sends a refund confirmation with the amount, reason and coupon note', async () => {
     const sent: Email[] = [];
     const api = apiClient(ctx.app);
