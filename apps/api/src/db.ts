@@ -9,8 +9,20 @@ export type Tx = pg.PoolClient;
 /** Anything that can run a query: the pool or a client inside a transaction. */
 export type Queryable = pg.Pool | pg.PoolClient;
 
-export function createPool(connectionString = config.DATABASE_URL): pg.Pool {
-  const pool = new pg.Pool({ connectionString, max: config.DB_POOL_SIZE, idleTimeoutMillis: 30_000 });
+/**
+ * Every query, lock waits included, is cut off after DB_STATEMENT_TIMEOUT_MS, so a stuck query can't hold
+ * a connection or outlast a shutdown drain. Pass 0 to disable (migrations).
+ */
+export function createPool(
+  connectionString = config.DATABASE_URL,
+  statementTimeoutMs = config.DB_STATEMENT_TIMEOUT_MS,
+): pg.Pool {
+  const pool = new pg.Pool({
+    connectionString,
+    max: config.DB_POOL_SIZE,
+    idleTimeoutMillis: 30_000,
+    ...(statementTimeoutMs > 0 ? { statement_timeout: statementTimeoutMs } : {}),
+  });
   // An idle client losing its connection (e.g. Postgres restart) must not crash the process.
   pool.on('error', (err) => console.error('[db] idle client error', err.message));
   return pool;

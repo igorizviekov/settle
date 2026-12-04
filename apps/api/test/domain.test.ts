@@ -1,5 +1,6 @@
 // Pure domain rules: no database needed.
 import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config.js';
 import { availabilityOf, sortForShelf, toProductDto, type ProductRow } from '../src/domain/catalog.js';
 import { couponState } from '../src/domain/customers.js';
 import { availableActions, emailStatus, mergeItems } from '../src/domain/orders.js';
@@ -151,5 +152,14 @@ describe('retry backoff', () => {
 describe('rounding guard', () => {
   it('refuses negative amounts rather than rounding them wrongly', () => {
     expect(() => roundHalfUp(-1, 10)).toThrow(RangeError);
+  });
+});
+
+describe('configuration', () => {
+  it('refuses to start with time limits that don’t nest', () => {
+    expect(() => loadConfig({})).not.toThrow();
+    expect(() => loadConfig({ JOB_TIMEOUT_MS: '90000' })).toThrow(/JOB_TIMEOUT_MS must be lower than JOB_LEASE_MS/);
+    expect(() => loadConfig({ DB_STATEMENT_TIMEOUT_MS: '25000' })).toThrow(/lower than SHUTDOWN_DRAIN_MS/);
+    expect(() => loadConfig({ SHUTDOWN_DELAY_MS: '30000' })).toThrow(/lower than STOP_GRACE_MS/);
   });
 });

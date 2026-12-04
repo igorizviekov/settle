@@ -61,13 +61,21 @@ export async function claimJobs(db: Queryable, workerId: string, limit: number, 
   return rows;
 }
 
-/** Marks a job done. Guarded by locked_by, so a worker whose lease was taken over can't overwrite the new owner. */
-export async function completeJob(db: Queryable, job: Job, workerId: string): Promise<void> {
-  await db.query(
+/**
+ * Fencing: a result is recorded only by the claim that is still current. Every claim increments
+ * `attempts`, so (locked_by, attempts) identifies one claim, and a stale run whose lease was taken
+ * over, even by the same worker, can't overwrite the new owner.
+ */
+const CURRENT_CLAIM = `id = $1 AND locked_by = $2 AND attempts = $3 AND status = 'running'`;
+
+/** Marks a job done. Returns false if this claim was no longer current. */
+export async function completeJob(db: Queryable, job: Job, workerId: string): Promise<boolean> {
+  const { rowCount } = await db.query(
     `UPDATE jobs SET status = 'done', completed_at = now(), locked_until = NULL, last_error = NULL
-      WHERE id = $1 AND locked_by = $2 AND status = 'running'`,
-    [job.id, workerId],
+      WHERE ${CURRENT_CLAIM}`,
+    [job.id, workerId, job.attempts],
   );
+  return rowCount === 1;
 }
 
 /** Exponential backoff with ±20% jitter, capped at one hour. */
@@ -77,18 +85,24 @@ export function backoffMs(attempt: number, baseMs = config.JOB_BACKOFF_BASE_MS):
 }
 
 /** Schedules a retry, or moves the job to the dead-letter state once attempts are used up. */
-export async function failJob(db: Queryable, job: Job, workerId: string, error: unknown): Promise<'retry' | 'dead'> {
+export async function failJob(
+  db: Queryable,
+  job: Job,
+  workerId: string,
+  error: unknown,
+): Promise<'retry' | 'dead' | 'stale'> {
   const message = (error instanceof Error ? error.message : String(error)).slice(0, 500);
   const dead = job.attempts >= job.max_attempts;
-  await db.query(
+  const { rowCount } = await db.query(
     `UPDATE jobs
-        SET status = $3,
-            run_at = now() + $4 * interval '1 millisecond',
-            last_error = $5,
+        SET status = $4,
+            run_at = now() + $5 * interval '1 millisecond',
+            last_error = $6,
             locked_until = NULL
-      WHERE id = $1 AND locked_by = $2 AND status = 'running'`,
-    [job.id, workerId, dead ? 'dead' : 'queued', dead ? 0 : backoffMs(job.attempts), message],
+      WHERE ${CURRENT_CLAIM}`,
+    [job.id, workerId, job.attempts, dead ? 'dead' : 'queued', dead ? 0 : backoffMs(job.attempts), message],
   );
+  if (rowCount !== 1) return 'stale';
   return dead ? 'dead' : 'retry';
 }
 

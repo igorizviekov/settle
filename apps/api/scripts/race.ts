@@ -26,7 +26,7 @@ const CUSTOMERS = [
   'hannah.price@example.com',
 ];
 
-async function signIn(email: string): Promise<string> {
+async function signIn(email: string): Promise<{ cookie: string; email: string }> {
   const res = await fetch(`${BASE_URL}/api/auth/session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -35,7 +35,7 @@ async function signIn(email: string): Promise<string> {
   if (!res.ok) throw new Error(`Sign-in failed for ${email}: ${res.status}`);
   const cookie = res.headers.get('set-cookie')?.split(';')[0];
   if (!cookie) throw new Error('No session cookie returned');
-  return cookie;
+  return { cookie, email };
 }
 
 const catalogue = (await fetch(`${BASE_URL}/api/products?currency=GBP&country=GB`).then((r) =>
@@ -54,10 +54,13 @@ const results = await Promise.all(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Cookie: cookies[i % cookies.length]!,
+        Cookie: cookies[i % cookies.length]!.cookie,
         'Idempotency-Key': crypto.randomUUID(),
       },
-      body: JSON.stringify({ items: [{ productId: product.id, quantity: 1 }] }),
+      body: JSON.stringify({
+        email: cookies[i % cookies.length]!.email,
+        items: [{ productId: product.id, quantity: 1 }],
+      }),
     });
     const body = (await res.json()) as OrderResponse;
     return {

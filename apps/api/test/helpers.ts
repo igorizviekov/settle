@@ -28,6 +28,10 @@ export function useTestContext() {
 
 type Items = Array<{ productId: string; quantity: number }>;
 
+/** The email each test session signed in with, so placing an order can send it like the checkout does. */
+const sessionEmails = new Map<string, string>();
+export const sessionEmail = (cookie: string) => sessionEmails.get(cookie);
+
 /** Thin wrappers over the HTTP API, so tests read like the flows they exercise. */
 export function apiClient(app: FastifyInstance) {
   const post = (cookie: string, url: string, payload: unknown, headers: Record<string, string> = {}) =>
@@ -35,11 +39,11 @@ export function apiClient(app: FastifyInstance) {
   return {
     quote: (cookie: string, items: Items, couponCode?: string) =>
       post(cookie, '/api/orders/quote', { items, couponCode }),
-    placeOrder: (cookie: string, items: Items, opts: { couponCode?: string; key?: string } = {}) =>
+    placeOrder: (cookie: string, items: Items, opts: { couponCode?: string; key?: string; email?: string } = {}) =>
       post(
         cookie,
         '/api/orders',
-        { items, couponCode: opts.couponCode },
+        { email: opts.email ?? sessionEmails.get(cookie), items, couponCode: opts.couponCode },
         opts.key ? { 'idempotency-key': opts.key } : {},
       ),
     pay: (cookie: string, orderId: string, outcome: 'success' | 'failure' = 'success') =>
@@ -96,7 +100,9 @@ export async function signIn(app: FastifyInstance, email: string): Promise<strin
   if (res.statusCode !== 200) throw new Error(`sign-in failed: ${res.statusCode} ${res.body}`);
   const cookie = res.cookies.find((c) => c.name === 'settle_session');
   if (!cookie) throw new Error('no session cookie');
-  return `${cookie.name}=${cookie.value}`;
+  const header = `${cookie.name}=${cookie.value}`;
+  sessionEmails.set(header, email);
+  return header;
 }
 
 export async function productId(pool: Db, name: string): Promise<string> {

@@ -91,8 +91,8 @@ type Order = {
   refundEmail: { status: string };
 };
 const key = `smoke-${Date.now()}`;
-const created = await api<Order>('POST', '/orders', { items }, { 'Idempotency-Key': key });
-const replay = await api<Order>('POST', '/orders', { items }, { 'Idempotency-Key': key });
+const created = await api<Order>('POST', '/orders', { email: EMAIL, items }, { 'Idempotency-Key': key });
+const replay = await api<Order>('POST', '/orders', { email: EMAIL, items }, { 'Idempotency-Key': key });
 if (created.status !== 201 || created.body.paymentStatus !== 'awaiting_payment') fail('Create order', created);
 if (replay.status !== 200 || replay.body.id !== created.body.id) fail('Idempotent retry', replay);
 const order = created.body;

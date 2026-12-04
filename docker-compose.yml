@@ -22,6 +22,8 @@ x-app-env: &app-env
   REFUND_DELAY_MS: ${REFUND_DELAY_MS:-3000}
   REFUND_FAILURE_RATE: ${REFUND_FAILURE_RATE:-0}
   DB_POOL_SIZE: 5
+  # Must match stop_grace_period below; the app refuses to start if its time limits don't fit inside it.
+  STOP_GRACE_MS: 45000
 
 services:
   postgres:
@@ -64,6 +66,7 @@ services:
     pull_policy: never
     command: ['node', 'apps/api/dist/server.js']
     environment: *app-env
+    stop_grace_period: 45s
     deploy:
       replicas: 2
     depends_on:
@@ -81,6 +84,7 @@ services:
     pull_policy: never
     command: ['node', 'apps/api/dist/worker.js']
     environment: *app-env
+    stop_grace_period: 45s
     deploy:
       replicas: 2
     depends_on:

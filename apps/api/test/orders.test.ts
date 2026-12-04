@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { buildApp } from '../src/app.js';
+import { buildApp, type Lifecycle } from '../src/app.js';
 import type { Db } from '../src/db.js';
 import { sweepExpiredOrders } from '../src/domain/expiry.js';
 import { jobKeys } from '../src/domain/orders.js';
@@ -8,7 +8,7 @@ import { createHandlers } from '../src/jobs/handlers.js';
 import { claimJobs, completeJob, enqueue, failJob, requeueDeadJob, type Job } from '../src/jobs/queue.js';
 import type { Email } from '../src/notifications/mailer.js';
 import { createSimulatedRefundGateway } from '../src/payments/refund-gateway.js';
-import { makeOverdue, productId, resetDb, signIn, stockOf, testPool } from './helpers.js';
+import { makeOverdue, productId, resetDb, sessionEmail, signIn, stockOf, testPool } from './helpers.js';
 
 let pool: Db;
 let app: FastifyInstance;
@@ -41,13 +41,13 @@ const handlers = () =>
 async function placeOrder(
   cookie: string,
   items: Array<{ productId: string; quantity: number }>,
-  extra: { couponCode?: string; key?: string } = {},
+  extra: { couponCode?: string; key?: string; email?: string } = {},
 ) {
   return app.inject({
     method: 'POST',
     url: '/api/orders',
     headers: { cookie, ...(extra.key ? { 'idempotency-key': extra.key } : {}) },
-    payload: { items, couponCode: extra.couponCode },
+    payload: { email: extra.email ?? sessionEmail(cookie), items, couponCode: extra.couponCode },
   });
 }
 
@@ -180,6 +180,46 @@ describe('order creation', () => {
     expect(await stockOf(pool, mouse)).toBe(62);
   });
 
+  it('binds a key to its request: reordered lines replay, a different basket or coupon is rejected', async () => {
+    const cookie = await signIn(app, OLIVER);
+    const mouse = await productId(pool, 'Glide Wireless Ergonomic Mouse');
+    const lamp = await productId(pool, 'Halo Smart LED Desk Lamp');
+    const basket = [
+      { productId: mouse, quantity: 1 },
+      { productId: lamp, quantity: 1 },
+    ];
+    const key = 'checkout-def-456';
+    const first = await placeOrder(cookie, basket, { key });
+    const reordered = await placeOrder(cookie, [...basket].reverse(), { key });
+    expect(first.statusCode).toBe(201);
+    expect(reordered.statusCode).toBe(200);
+    expect(reordered.json().id).toBe(first.json().id);
+
+    const changed = await placeOrder(cookie, [{ productId: mouse, quantity: 2 }], { key });
+    const withCoupon = await placeOrder(cookie, basket, { key, couponCode: 'THANKYOU5' });
+    for (const res of [changed, withCoupon]) {
+      expect(res.statusCode).toBe(422);
+      expect(res.json().code).toBe('IDEMPOTENCY_KEY_REUSED');
+    }
+    expect((await pool.query(`SELECT 1 FROM orders WHERE idempotency_key = $1`, [key])).rowCount).toBe(1);
+    expect(await stockOf(pool, mouse)).toBe(63);
+  });
+
+  it('takes the customer’s email, which must match the signed-in account', async () => {
+    const cookie = await signIn(app, OLIVER);
+    const mouse = await productId(pool, 'Glide Wireless Ergonomic Mouse');
+    const items = [{ productId: mouse, quantity: 1 }];
+
+    const someoneElse = await placeOrder(cookie, items, { email: AOIFE });
+    expect(someoneElse.statusCode).toBe(422);
+    expect(someoneElse.json().code).toBe('EMAIL_MISMATCH');
+    expect((await placeOrder(cookie, items, { email: '' })).statusCode).toBe(400);
+    expect(await stockOf(pool, mouse)).toBe(64);
+
+    const sameEmail = await placeOrder(cookie, items, { email: ' Oliver.Bennett@EXAMPLE.com ' });
+    expect(sameEmail.statusCode).toBe(201);
+  });
+
   it('allows backorders when the product permits it', async () => {
     const cookie = await signIn(app, OLIVER);
     const sofa = await productId(pool, 'Hale Modular Corner Sofa, Charcoal');
@@ -278,9 +318,7 @@ describe('refunds and background jobs', () => {
     const job = { payload: { orderId: order.id } } as unknown as Job;
     const signal = new AbortController().signal;
     await handlers().process_refund(job, signal);
-    await pool.query(`UPDATE orders SET payment_status = 'refund_pending', status = 'confirmed' WHERE id = $1`, [
-      order.id,
-    ]);
+    await pool.query(`UPDATE orders SET payment_status = 'refund_pending' WHERE id = $1`, [order.id]);
     await handlers().process_refund(job, signal);
 
     const ledger = await pool.query(`SELECT count(*)::int AS n FROM sim_refund_ledger WHERE order_id = $1`, [order.id]);
@@ -330,6 +368,22 @@ describe('refunds and background jobs', () => {
     expect((await pool.query(`SELECT status FROM jobs WHERE dedupe_key = 'test:lease'`)).rows[0].status).toBe('done');
   });
 
+  it('fences results by claim, so a stale run on the same worker can’t record over the current one', async () => {
+    await enqueue(pool, { type: 'send_order_confirmation', payload: { orderId: 'z' }, dedupeKey: 'test:fence' });
+    const [stale] = (await claimJobs(pool, 'worker-a', 10, 1)).filter((j) => j.dedupe_key === 'test:fence');
+    await new Promise((r) => setTimeout(r, 20)); // lease (1 ms) runs out while the first run is still going
+    const [current] = (await claimJobs(pool, 'worker-a', 10, 60_000)).filter((j) => j.dedupe_key === 'test:fence');
+    expect(current?.attempts).toBe(2);
+
+    expect(await completeJob(pool, stale!, 'worker-a')).toBe(false);
+    expect(await failJob(pool, stale!, 'worker-a', new Error('late failure'))).toBe('stale');
+    const status = async () =>
+      (await pool.query(`SELECT status FROM jobs WHERE dedupe_key = 'test:fence'`)).rows[0].status;
+    expect(await status()).toBe('running');
+    expect(await completeJob(pool, current!, 'worker-a')).toBe(true);
+    expect(await status()).toBe('done');
+  });
+
   it('sends the confirmation email with the order details', async () => {
     const cookie = await signIn(app, AOIFE);
     const order = (
@@ -348,5 +402,24 @@ describe('refunds and background jobs', () => {
     expect(sent[0]!.html).toContain('Jute Rug');
     expect(sent[0]!.html).toContain('LOYALTY12');
     expect(sent[0]!.html).toContain('VAT 23%');
+  });
+});
+
+describe('operations', () => {
+  it('fails readiness while draining but stays live, so the load balancer stops routing first', async () => {
+    const lifecycle: Lifecycle = { draining: false };
+    const api = buildApp(pool, { logger: false }, lifecycle);
+    await api.ready();
+    expect((await api.inject('/api/health/ready')).statusCode).toBe(200);
+    lifecycle.draining = true;
+    const ready = await api.inject('/api/health/ready');
+    expect(ready.statusCode).toBe(503);
+    expect(ready.json().status).toBe('draining');
+    expect((await api.inject('/api/health/live')).statusCode).toBe(200);
+    await api.close();
+  });
+
+  it('cuts off a query that outlives the statement timeout', async () => {
+    await expect(pool.query('SELECT pg_sleep(5)')).rejects.toThrow(/statement timeout/);
   });
 });

@@ -90,7 +90,7 @@ export function createHandlers(deps: {
 
       await withTx(pool, async (tx) => {
         const { rowCount } = await tx.query(
-          `UPDATE orders SET payment_status = 'refunded', status = 'refunded', refunded_at = now()
+          `UPDATE orders SET payment_status = 'refunded', refunded_at = now()
             WHERE id = $1 AND payment_status = 'refund_pending'`,
           [orderId],
         );

@@ -28,6 +28,20 @@ export const errors = {
   unauthenticated: () => new AppError(401, 'UNAUTHENTICATED', 'Sign in to continue'),
   customerNotFound: () =>
     new AppError(404, 'CUSTOMER_NOT_FOUND', "We couldn't find an account with that email address"),
+  emailMismatch: (signedInAs: string) =>
+    new AppError(
+      422,
+      'EMAIL_MISMATCH',
+      "That email doesn't match the account you're signed in with",
+      `You're signed in as ${signedInAs}. Sign out to order with another email.`,
+    ),
+  idempotencyKeyReused: () =>
+    new AppError(
+      422,
+      'IDEMPOTENCY_KEY_REUSED',
+      'This Idempotency-Key was already used for a different order',
+      'Send a new key for a new request.',
+    ),
   orderNotFound: () => new AppError(404, 'ORDER_NOT_FOUND', 'Order not found'),
   productNotFound: (productId: string) =>
     new AppError(422, 'PRODUCT_NOT_FOUND', 'A product in your basket no longer exists', undefined, { productId }),

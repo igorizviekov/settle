@@ -5,14 +5,14 @@ const UNPAID = `('awaiting_payment', 'failed')`;
 
 /**
  * Expires one overdue order with its side effects, inside the caller's transaction:
- * status → cancelled/expired, stock released, abandonedOrdersCount + 1. The coupon is freed
- * implicitly, because the partial unique index only covers orders that aren't cancelled.
+ * payment → expired (so the order reads as cancelled), stock released, abandonedOrdersCount + 1. The coupon
+ * is freed implicitly, because the partial unique index only covers orders that haven't expired.
  * Guarded, so it is a no-op if the order was paid or expired in the meantime.
  */
 export async function expireOrder(tx: Tx, orderId: string): Promise<boolean> {
   const { rows } = await tx.query<{ customer_id: string }>(
     `UPDATE orders
-        SET status = 'cancelled', payment_status = 'expired', cancelled_at = expires_at
+        SET payment_status = 'expired', cancelled_at = expires_at
       WHERE id = $1 AND payment_status IN ${UNPAID} AND expires_at <= now()
       RETURNING customer_id`,
     [orderId],

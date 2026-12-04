@@ -43,7 +43,7 @@ export async function listCustomerCoupons(db: Queryable, customerId: string, cod
     `SELECT c.id, c.code, c.expired, c.discount_bps, c.category,
             o.number AS order_number, o.effective_status AS order_status
        FROM coupons c
-       LEFT JOIN orders_view o ON o.coupon_id = c.id AND o.status <> 'cancelled'
+       LEFT JOIN orders_view o ON o.coupon_id = c.id AND o.payment_status <> 'expired'
       WHERE c.customer_id = $1 AND ($2::text IS NULL OR lower(c.code) = lower($2))
       ORDER BY c.expired, c.id`,
     [customerId, code ?? null],

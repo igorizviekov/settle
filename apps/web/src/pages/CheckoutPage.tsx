@@ -45,8 +45,9 @@ export function CheckoutPage() {
 
   const [couponCode, setCouponCode] = useState<string | null>(null);
   const [codeInput, setCodeInput] = useState('');
-  // One idempotency key per checkout attempt: a retried or double-clicked "Place order" can't create two orders.
-  const idempotencyKey = useRef(crypto.randomUUID());
+  // One idempotency key per distinct request: a retried or double-clicked "Place order" can't create two
+  // orders, and changing the basket or coupon after a failed attempt gets a fresh key.
+  const attempt = useRef<{ body: string; key: string } | null>(null);
 
   const quote = useQuote(basket.items, couponCode, !!me);
   const quoteError = quote.error instanceof ApiError ? quote.error : null;
@@ -69,18 +70,22 @@ export function CheckoutPage() {
     );
   }
 
-  const submit = () =>
+  const submit = (email: string) => {
+    const request = { email, items: basket.items, couponCode };
+    const body = JSON.stringify(request);
+    if (attempt.current?.body !== body) attempt.current = { body, key: crypto.randomUUID() };
     placeOrder.mutate(
-      { items: basket.items, couponCode, idempotencyKey: idempotencyKey.current },
+      { ...request, idempotencyKey: attempt.current.key },
       {
         onSuccess: (order) => {
           navigate(`/account/orders/${order.id}`);
           basket.clear();
-          idempotencyKey.current = crypto.randomUUID();
+          attempt.current = null;
           message.success(`Order #${order.number} placed. Pay within 10 minutes to confirm it.`);
         },
       },
     );
+  };
 
   const basketLines = (editable: boolean) =>
     catalogue.isPending ? (
@@ -261,7 +266,7 @@ export function CheckoutPage() {
                   style={{ marginTop: 16 }}
                   disabled={!quote.data || !!quoteError || quote.isFetching}
                   loading={placeOrder.isPending}
-                  onClick={submit}
+                  onClick={() => submit(me.email)}
                 >
                   Place order
                   {quote.data && !quoteError ? ` · ${money(quote.data.totalMinor, quote.data.currency)}` : ''}

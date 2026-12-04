@@ -14,7 +14,7 @@ import { loadSeed } from './seed.js';
 const SEED_DIR = config.SEED_DIR ?? fileURLToPath(new URL('../../../seed/', import.meta.url));
 const LOCK_ID = 727_001; // advisory lock: only one migrator at a time
 
-const pool = createPool();
+const pool = createPool(config.DATABASE_URL, 0); // migrations and seeding may run longer than a request
 const client = await pool.connect();
 try {
   await client.query('SELECT pg_advisory_lock($1)', [LOCK_ID]);

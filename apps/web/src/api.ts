@@ -219,12 +219,16 @@ function useOrderMutation<V>(fn: (vars: V) => Promise<OrderDetailDto>) {
 }
 
 export function usePlaceOrder() {
-  return useOrderMutation((vars: { items: BasketItem[]; couponCode: string | null; idempotencyKey: string }) =>
-    post<OrderDetailDto>(
-      '/orders',
-      { items: vars.items, couponCode: vars.couponCode },
-      { 'Idempotency-Key': vars.idempotencyKey },
-    ),
+  return useOrderMutation(
+    ({
+      idempotencyKey,
+      ...body
+    }: {
+      email: string;
+      items: BasketItem[];
+      couponCode: string | null;
+      idempotencyKey: string;
+    }) => post<OrderDetailDto>('/orders', body, { 'Idempotency-Key': idempotencyKey }),
   );
 }
 

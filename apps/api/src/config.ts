@@ -16,6 +16,15 @@ const schema = z
     LOG_LEVEL: z.string().default('info'),
     DATABASE_URL: z.string().default('postgres://settle:settle@localhost:5432/settle'),
     DB_POOL_SIZE: z.coerce.number().int().min(1).default(10),
+    // Time limits, nested so shutdown is never cut short (checked below):
+    // query < drain, readiness delay + drain < platform grace, job < lease and < grace.
+    DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(0).default(2000),
+    // How long readiness reports 503 before the API stops accepting connections, so a load balancer
+    // that routes by readiness stops sending traffic first. Set to its health-check interval in production.
+    SHUTDOWN_DELAY_MS: z.coerce.number().int().min(0).default(0),
+    SHUTDOWN_DRAIN_MS: z.coerce.number().int().positive().default(20_000),
+    // The platform's grace period between SIGTERM and SIGKILL (compose stop_grace_period).
+    STOP_GRACE_MS: z.coerce.number().int().positive().default(45_000),
 
     SESSION_SECRET: z.string().min(32).default('dev-only-session-secret-change-me-0123456789'),
     COOKIE_SECURE: bool(false),
@@ -45,6 +54,18 @@ const schema = z
   .refine((c) => c.JOB_TIMEOUT_MS < c.JOB_LEASE_MS, {
     message: 'JOB_TIMEOUT_MS must be lower than JOB_LEASE_MS, or a slow job could run on two workers at once',
     path: ['JOB_TIMEOUT_MS'],
+  })
+  .refine((c) => c.JOB_TIMEOUT_MS < c.STOP_GRACE_MS, {
+    message: 'JOB_TIMEOUT_MS must be lower than STOP_GRACE_MS, so a stopping worker can finish its jobs',
+    path: ['JOB_TIMEOUT_MS'],
+  })
+  .refine((c) => c.DB_STATEMENT_TIMEOUT_MS < c.SHUTDOWN_DRAIN_MS, {
+    message: 'DB_STATEMENT_TIMEOUT_MS must be lower than SHUTDOWN_DRAIN_MS, so in-flight queries finish while draining',
+    path: ['DB_STATEMENT_TIMEOUT_MS'],
+  })
+  .refine((c) => c.SHUTDOWN_DELAY_MS + c.SHUTDOWN_DRAIN_MS < c.STOP_GRACE_MS, {
+    message: 'SHUTDOWN_DELAY_MS + SHUTDOWN_DRAIN_MS must be lower than STOP_GRACE_MS, or the API is killed mid-drain',
+    path: ['SHUTDOWN_DRAIN_MS'],
   });
 
 export type Config = z.infer<typeof schema>;

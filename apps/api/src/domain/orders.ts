@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   formatMoney,
   PAYMENT_FAILURE_LABELS,
@@ -38,6 +38,11 @@ export interface OrderInput {
   couponCode?: string | null;
 }
 
+/** Placing an order also takes the customer's email, as the brief requires; it must match the session. */
+export interface CreateOrderInput extends OrderInput {
+  email: string;
+}
+
 export const jobKeys = {
   confirmation: (orderId: string) => `order:${orderId}:confirmation`,
   refund: (orderId: string) => `order:${orderId}:refund`,
@@ -47,6 +52,17 @@ export const jobKeys = {
 // ---------------------------------------------------------------------------
 // Drafting: validation + pricing, shared by quote and create
 // ---------------------------------------------------------------------------
+
+/**
+ * What an idempotency key is bound to: the merged basket (line order ignored) and the coupon.
+ * Reusing a key for a different request is a client bug, so it is rejected rather than
+ * silently answered with the earlier order.
+ */
+export function requestFingerprint(input: OrderInput): string {
+  const items = mergeItems(input.items).sort((a, b) => a.productId.localeCompare(b.productId));
+  const coupon = input.couponCode?.trim().toLowerCase() || null;
+  return createHash('sha256').update(JSON.stringify({ items, coupon })).digest('hex');
+}
 
 /** Merges duplicate lines, keeping the first-seen order. */
 export function mergeItems(items: OrderItemInput[]): OrderItemInput[] {
@@ -133,19 +149,21 @@ export async function quoteOrder(db: Db, customerId: string, input: OrderInput):
 export async function createOrder(
   pool: Db,
   customerId: string,
-  input: OrderInput,
+  input: CreateOrderInput,
   idempotencyKey: string | null,
 ): Promise<{ orderId: string; created: boolean }> {
+  const fingerprint = requestFingerprint(input);
   try {
     return await withTx(pool, async (tx) => {
+      const customer = await requireCustomer(tx, customerId);
+      if (input.email.trim().toLowerCase() !== customer.email.toLowerCase()) throw errors.emailMismatch(customer.email);
       if (idempotencyKey) {
-        const existing = await findByIdempotencyKey(tx, customerId, idempotencyKey);
+        const existing = await findByIdempotencyKey(tx, customerId, idempotencyKey, fingerprint);
         if (existing) return { orderId: existing, created: false };
       }
       // Free this customer's coupons and stock held by overdue orders the sweeper hasn't reached yet.
       await expireOverdueForCustomer(tx, customerId);
 
-      const customer = await requireCustomer(tx, customerId);
       const draft = await buildDraft(tx, customer, input);
       const { breakdown, coupon } = draft;
 
@@ -166,16 +184,17 @@ export async function createOrder(
 
       const orderId = randomUUID();
       await tx.query(
-        `INSERT INTO orders (id, customer_id, idempotency_key, status, payment_status,
+        `INSERT INTO orders (id, customer_id, idempotency_key, idempotency_fingerprint, payment_status,
                              currency, delivery_country, vat_rate_bps,
                              coupon_id, coupon_code, coupon_discount_bps, coupon_category,
                              subtotal_minor, discount_minor, vat_minor, total_minor, expires_at)
-         VALUES ($1, $2, $3, 'pending', 'awaiting_payment', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-                 now() + $15 * interval '1 minute')`,
+         VALUES ($1, $2, $3, $4, 'awaiting_payment', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+                 now() + $16 * interval '1 minute')`,
         [
           orderId,
           customerId,
           idempotencyKey,
+          idempotencyKey ? fingerprint : null,
           breakdown.currency,
           breakdown.deliveryCountry,
           breakdown.vatRateBps,
@@ -197,7 +216,7 @@ export async function createOrder(
     const constraint = uniqueViolation(err);
     if (constraint === 'orders_idempotency_key' && idempotencyKey) {
       // A concurrent request with the same key won the race: return its order.
-      const existing = await findByIdempotencyKey(pool, customerId, idempotencyKey);
+      const existing = await findByIdempotencyKey(pool, customerId, idempotencyKey, fingerprint);
       if (existing) return { orderId: existing, created: false };
     }
     if (constraint === 'orders_coupon_active') {
@@ -210,12 +229,20 @@ export async function createOrder(
   }
 }
 
-async function findByIdempotencyKey(db: Queryable, customerId: string, key: string): Promise<string | null> {
-  const { rows } = await db.query<{ id: string }>(
-    `SELECT id FROM orders WHERE customer_id = $1 AND idempotency_key = $2`,
+async function findByIdempotencyKey(
+  db: Queryable,
+  customerId: string,
+  key: string,
+  fingerprint: string,
+): Promise<string | null> {
+  const { rows } = await db.query<{ id: string; idempotency_fingerprint: string | null }>(
+    `SELECT id, idempotency_fingerprint FROM orders WHERE customer_id = $1 AND idempotency_key = $2`,
     [customerId, key],
   );
-  return rows[0]?.id ?? null;
+  const row = rows[0];
+  if (!row) return null;
+  if (row.idempotency_fingerprint && row.idempotency_fingerprint !== fingerprint) throw errors.idempotencyKeyReused();
+  return row.id;
 }
 
 export async function insertLines(tx: Tx, orderId: string, breakdown: BreakdownDto): Promise<void> {
@@ -295,7 +322,7 @@ export async function payOrder(
       return;
     }
     const { rowCount } = await tx.query(
-      `UPDATE orders SET payment_status = 'paid', status = 'confirmed', paid_at = now()
+      `UPDATE orders SET payment_status = 'paid', paid_at = now()
         WHERE id = $1 AND payment_status IN ('awaiting_payment', 'failed') AND expires_at > now()`,
       [orderId],
     );

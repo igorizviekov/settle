@@ -122,24 +122,18 @@ export async function loadSeed(pool: Db, dir: string, log: (msg: string) => void
 
       const paidAt = o.paymentAttempts.find((a) => a.outcome === 'succeeded')?.at ?? null;
       const expiresAt = plusSeconds(o.createdAt, 600);
-      const [status, paymentStatus] =
-        o.outcome === 'paid'
-          ? ['confirmed', 'paid']
-          : o.outcome === 'refunded'
-            ? ['refunded', 'refunded']
-            : ['cancelled', 'expired'];
+      const paymentStatus = o.outcome === 'paid' ? 'paid' : o.outcome === 'refunded' ? 'refunded' : 'expired';
 
       await tx.query(
-        `INSERT INTO orders (id, number, customer_id, status, payment_status, currency, delivery_country, vat_rate_bps,
+        `INSERT INTO orders (id, number, customer_id, payment_status, currency, delivery_country, vat_rate_bps,
                              coupon_id, coupon_code, coupon_discount_bps, coupon_category,
                              subtotal_minor, discount_minor, vat_minor, total_minor,
                              created_at, expires_at, paid_at, cancelled_at, refund_reason, refund_requested_at, refunded_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
         [
           o.id,
           o.number,
           o.customerId,
-          status,
           paymentStatus,
           breakdown.currency,
           breakdown.deliveryCountry,

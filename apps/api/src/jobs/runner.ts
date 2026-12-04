@@ -88,15 +88,17 @@ export class JobRunner {
           controller.signal.addEventListener('abort', () => reject(controller.signal.reason)),
         ),
       ]);
-      await completeJob(this.pool, job, this.opts.workerId);
-      log.info('job done');
+      if (await completeJob(this.pool, job, this.opts.workerId)) log.info('job done');
+      else log.warn('job finished after its lease was taken over; result not recorded');
     } catch (err) {
       try {
         const outcome = await failJob(this.pool, job, this.opts.workerId, err);
-        log[outcome === 'dead' ? 'error' : 'warn'](
-          { err: (err as Error).message, outcome },
-          outcome === 'dead' ? 'job failed permanently (dead letter)' : 'job failed; retry scheduled',
-        );
+        const message = {
+          dead: 'job failed permanently (dead letter)',
+          retry: 'job failed; retry scheduled',
+          stale: 'job failed after its lease was taken over; result not recorded',
+        }[outcome];
+        log[outcome === 'dead' ? 'error' : 'warn']({ err: (err as Error).message, outcome }, message);
       } catch (recordErr) {
         // Couldn't record the failure (e.g. DB down): the lease expires and the job is retried anyway.
         log.error({ err: recordErr }, 'could not record job failure');

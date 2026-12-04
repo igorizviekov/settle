@@ -28,6 +28,9 @@ const orderBody = z.object({
   couponCode: z.string().trim().max(40).nullish(),
 });
 
+// Placing an order repeats the customer's email (the brief's "provide email"); it must match the session.
+const createOrderBody = orderBody.extend(emailBody.shape);
+
 const paymentBody = z.object({
   outcome: z.enum(['success', 'failure']),
   bank: z.enum(BANKS),
@@ -56,7 +59,16 @@ function orderIdParam(params: unknown): string {
   return parsed.data.id;
 }
 
-export function buildApp(pool: Db, opts: FastifyServerOptions = {}): FastifyInstance {
+/** Set by the server on SIGTERM: readiness starts failing so the load balancer stops routing here. */
+export interface Lifecycle {
+  draining: boolean;
+}
+
+export function buildApp(
+  pool: Db,
+  opts: FastifyServerOptions = {},
+  lifecycle: Lifecycle = { draining: false },
+): FastifyInstance {
   const app = Fastify({
     logger: {
       level: config.LOG_LEVEL,
@@ -109,6 +121,7 @@ export function buildApp(pool: Db, opts: FastifyServerOptions = {}): FastifyInst
       // --- Health -------------------------------------------------------------
       api.get('/health/live', async () => ({ status: 'ok', instanceId }));
       api.get('/health/ready', async (_request, reply) => {
+        if (lifecycle.draining) return reply.status(503).send({ status: 'draining', instanceId });
         try {
           await pool.query('SELECT 1');
           return { status: 'ready', instanceId };
@@ -162,7 +175,7 @@ export function buildApp(pool: Db, opts: FastifyServerOptions = {}): FastifyInst
 
       api.post('/orders', async (request, reply) => {
         const customerId = await requireCustomerId(request);
-        const input = orderBody.parse(request.body);
+        const input = createOrderBody.parse(request.body);
         const key = idempotencyKeyHeader.parse(request.headers['idempotency-key']);
         const { orderId, created } = await createOrder(pool, customerId, input, key ?? null);
         const order = await getOrderDetail(pool, customerId, orderId);
