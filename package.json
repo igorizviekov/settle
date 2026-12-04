@@ -1,0 +1,52 @@
+{
+  "name": "settle",
+  "private": true,
+  "type": "module",
+  "description": "Settle: a demo store implementing the Orders module for the Fena full-stack assessment",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "start": "sh scripts/up.sh",
+    "fresh": "sh scripts/up.sh --fresh",
+    "stop": "docker compose down",
+    "dev": "concurrently -k -n api,worker,web -c blue,magenta,green \"npm run dev -w @settle/api\" \"npm run dev:worker -w @settle/api\" \"npm run dev -w @settle/web\"",
+    "db:migrate": "npm run migrate -w @settle/api",
+    "db:reset": "npm run db:reset -w @settle/api",
+    "build": "npm run build -w @settle/api && npm run build -w @settle/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test -w @settle/api",
+    "test:coverage": "npm run test:coverage -w @settle/api",
+    "smoke": "npm run smoke -w @settle/api",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm audit --omit=dev --audit-level=high",
+    "demo:race": "npm run demo:race -w @settle/api",
+    "seed:generate": "node seed/generate.mjs",
+    "prepare": "husky || true"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs}": [
+      "eslint --fix --max-warnings=0",
+      "prettier --write"
+    ],
+    "*.{json,css,yml,yaml}": "prettier --write"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^9.2.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,416 @@
+[
+  {
+    "id": "prd_CvQ3hHBsZH1qSs",
+    "name": "Oslo 3-Seater Sofa, Oatmeal Bouclé",
+    "shortDescription": "Deep-seated three-seater in textured bouclé with a kiln-dried hardwood frame and feather-wrapped cushions.",
+    "inStock": 3,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 95750,
+      "eurMinor": 109675
+    }
+  },
+  {
+    "id": "prd_xVrzI3UBonLYCs",
+    "name": "Hale Modular Corner Sofa, Charcoal",
+    "shortDescription": "Made-to-order modular corner sofa in a stain-resistant performance weave. Ships in 8–10 weeks.",
+    "inStock": 0,
+    "allowSellingWhenOutOfStock": true,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 158250,
+      "eurMinor": 178455
+    }
+  },
+  {
+    "id": "prd_qmQo7DeAmmpuet",
+    "name": "Arden Solid Oak Dining Table, 180cm",
+    "shortDescription": "FSC-certified solid oak table with a hard-wax oil finish. Seats six.",
+    "inStock": 6,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 74917,
+      "eurMinor": 84959
+    }
+  },
+  {
+    "id": "prd_YVUbuNjg2WoRp0",
+    "name": "Arden Oak Dining Chairs, Set of 2",
+    "shortDescription": "Solid oak frames with hand-woven paper-cord seats. Sold as a pair.",
+    "inStock": 14,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 23250,
+      "eurMinor": 26748
+    }
+  },
+  {
+    "id": "prd_L8JA2HfbRK0AZB",
+    "name": "Linnea Height-Adjustable Standing Desk, 140cm",
+    "shortDescription": "Dual-motor sit-stand desk with four memory presets and anti-collision sensing.",
+    "inStock": 22,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 37417,
+      "eurMinor": 42195
+    }
+  },
+  {
+    "id": "prd_Ff8XLsmaZESdVN",
+    "name": "Ergon Mesh Office Chair",
+    "shortDescription": "Breathable mesh task chair with adjustable lumbar support and 4D armrests.",
+    "inStock": 9,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 27417,
+      "eurMinor": 30813
+    }
+  },
+  {
+    "id": "prd_xEfxZRzjeSY8hv",
+    "name": "Pella Walnut Bedside Table",
+    "shortDescription": "Compact walnut-veneer bedside table with a soft-close drawer.",
+    "inStock": 2,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 12417,
+      "eurMinor": 14228
+    }
+  },
+  {
+    "id": "prd_7UnxsDuRBiKrT1",
+    "name": "Kestrel King Size Bed Frame, Ash",
+    "shortDescription": "Solid ash platform bed with a sprung slatted base. Made to order, ships in 6 weeks.",
+    "inStock": 0,
+    "allowSellingWhenOutOfStock": true,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 62417,
+      "eurMinor": 70650
+    }
+  },
+  {
+    "id": "prd_Kx7h0Ut66RcAag",
+    "name": "Fenwick 5-Shelf Bookcase, White",
+    "shortDescription": "Tall bookcase with adjustable shelves and a wall-fixing kit included.",
+    "inStock": 0,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 15750,
+      "eurMinor": 17805
+    }
+  },
+  {
+    "id": "prd_30sKpSB6H19jGu",
+    "name": "Marlow Velvet Armchair, Forest Green",
+    "shortDescription": "Curved-back armchair in cotton velvet on solid beech legs.",
+    "inStock": 7,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 41583,
+      "eurMinor": 47073
+    }
+  },
+  {
+    "id": "prd_70cQTtbnJkpobv",
+    "name": "Sable Round Coffee Table, Smoked Oak",
+    "shortDescription": "Ø90cm smoked-oak coffee table with a lower display shelf.",
+    "inStock": 11,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 21583,
+      "eurMinor": 24309
+    }
+  },
+  {
+    "id": "prd_yfsJk20ItvrchM",
+    "name": "Rowan Entryway Bench with Storage",
+    "shortDescription": "Slim hallway bench with a lift-up seat and shoe storage beneath.",
+    "inStock": 5,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 14083,
+      "eurMinor": 15854
+    }
+  },
+  {
+    "id": "prd_RZJSqYzzg8AJ7M",
+    "name": "Tate Mid-Century Sideboard",
+    "shortDescription": "Teak-effect sideboard with tambour doors. Ships from our UK warehouse only.",
+    "inStock": 3,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {
+      "gbpMinor": 45750
+    }
+  },
+  {
+    "id": "prd_Fnatr1jOfilXEk",
+    "name": "Linnea Desk Shelf Add-on",
+    "shortDescription": "Clamp-on monitor shelf designed for Linnea desks. Coming soon.",
+    "inStock": 0,
+    "allowSellingWhenOutOfStock": false,
+    "category": "furniture",
+    "priceList": {}
+  },
+  {
+    "id": "prd_HsnEInM1kY4ixV",
+    "name": "Lumen 27\" 4K USB-C Monitor",
+    "shortDescription": "IPS 4K display with 90W USB-C power delivery and a height-adjustable stand.",
+    "inStock": 18,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 31583,
+      "eurMinor": 35691
+    }
+  },
+  {
+    "id": "prd_KLw7S7GIdgXU6n",
+    "name": "Lumen 34\" Ultrawide Curved Monitor",
+    "shortDescription": "3440×1440 144Hz curved display. Pre-order: ships within 3 weeks.",
+    "inStock": 0,
+    "allowSellingWhenOutOfStock": true,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 54083,
+      "eurMinor": 60894
+    }
+  },
+  {
+    "id": "prd_i3wcvOv9LmyAKQ",
+    "name": "Aria Noise-Cancelling Wireless Headphones",
+    "shortDescription": "Over-ear headphones with adaptive noise cancelling and 40-hour battery life.",
+    "inStock": 40,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 20750,
+      "eurMinor": 23496
+    }
+  },
+  {
+    "id": "prd_t9qwHxWeAMSdeG",
+    "name": "Aria Buds Pro Wireless Earbuds",
+    "shortDescription": "True wireless earbuds with noise cancelling, a wireless charging case and IPX4 rating.",
+    "inStock": 1,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 14917,
+      "eurMinor": 16992
+    }
+  },
+  {
+    "id": "prd_1NrpNCZHcc7p1B",
+    "name": "Pulse Portable Bluetooth Speaker",
+    "shortDescription": "Waterproof IP67 speaker with 20-hour playback and stereo pairing.",
+    "inStock": 55,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 7499,
+      "eurMinor": 8536
+    }
+  },
+  {
+    "id": "prd_CYVRtDCRmkZgO5",
+    "name": "Halo Smart LED Desk Lamp",
+    "shortDescription": "Dimmable desk lamp with adjustable colour temperature and a Qi charging base.",
+    "inStock": 31,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 5416,
+      "eurMinor": 6097
+    }
+  },
+  {
+    "id": "prd_vnGguHbOCq2o3Z",
+    "name": "Keyed Mechanical Keyboard, Tactile",
+    "shortDescription": "Hot-swappable 75% keyboard with tactile switches and USB-C.",
+    "inStock": 0,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 10750,
+      "eurMinor": 12114
+    }
+  },
+  {
+    "id": "prd_M3DaGwyYkgJ1Z3",
+    "name": "Glide Wireless Ergonomic Mouse",
+    "shortDescription": "Sculpted wireless mouse with silent clicks and three-device switching.",
+    "inStock": 64,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 4999,
+      "eurMinor": 5690
+    }
+  },
+  {
+    "id": "prd_jT7pKMX4gEqRM4",
+    "name": "Clarity 4K Webcam with Ring Light",
+    "shortDescription": "4K webcam with auto-framing, dual microphones and a built-in ring light.",
+    "inStock": 12,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 9917,
+      "eurMinor": 11301
+    }
+  },
+  {
+    "id": "prd_ZZObx42dsrNWt7",
+    "name": "Vista Freeview Play 4K Recorder, 1TB",
+    "shortDescription": "Twin-tuner Freeview Play recorder with 1TB storage. UK broadcasts only.",
+    "inStock": 8,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 20750
+    }
+  },
+  {
+    "id": "prd_N2XBhORJ71UEzX",
+    "name": "Vista Saorview HD Receiver",
+    "shortDescription": "Saorview-approved HD receiver with HDMI output and USB recording. Ireland only.",
+    "inStock": 15,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "eurMinor": 5690
+    }
+  },
+  {
+    "id": "prd_G5nyjFKjyUOI40",
+    "name": "Mesh Wi-Fi 6 System, 3-Pack",
+    "shortDescription": "Whole-home Wi-Fi 6 mesh covering up to 500m². Back-ordered: ships in 2 weeks.",
+    "inStock": 0,
+    "allowSellingWhenOutOfStock": true,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 19083,
+      "eurMinor": 21545
+    }
+  },
+  {
+    "id": "prd_6whszXFnf5mqLs",
+    "name": "Volt 65W GaN USB-C Charger",
+    "shortDescription": "Compact two-port GaN charger for laptops, tablets and phones.",
+    "inStock": 120,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 3249,
+      "eurMinor": 3820
+    }
+  },
+  {
+    "id": "prd_TqEh2NHDa2VTgy",
+    "name": "Dock Pro Thunderbolt 4 Hub",
+    "shortDescription": "11-in-1 Thunderbolt 4 dock with dual 4K output and 96W charging.",
+    "inStock": 4,
+    "allowSellingWhenOutOfStock": false,
+    "category": "electronics",
+    "priceList": {
+      "gbpMinor": 16583,
+      "eurMinor": 18618
+    }
+  },
+  {
+    "id": "prd_kD26We2Cpbztbk",
+    "name": "Wool Bouclé Throw, Ivory",
+    "shortDescription": "Soft wool-blend bouclé throw, 130×170cm.",
+    "inStock": 26,
+    "allowSellingWhenOutOfStock": false,
+    "category": null,
+    "priceList": {
+      "gbpMinor": 5750,
+      "eurMinor": 6423
+    }
+  },
+  {
+    "id": "prd_ixnkmYZrn5fDHl",
+    "name": "Linen Cushion Cover, Sage, 45×45cm",
+    "shortDescription": "Stonewashed European linen with a concealed zip.",
+    "inStock": 80,
+    "allowSellingWhenOutOfStock": false,
+    "category": null,
+    "priceList": {
+      "gbpMinor": 1542,
+      "eurMinor": 1748
+    }
+  },
+  {
+    "id": "prd_UOIscMtr8KPtZG",
+    "name": "Speckled Ceramic Plant Pots, Set of 3",
+    "shortDescription": "Hand-glazed stoneware pots with drainage holes and matching saucers.",
+    "inStock": 19,
+    "allowSellingWhenOutOfStock": false,
+    "category": null,
+    "priceList": {
+      "gbpMinor": 2833,
+      "eurMinor": 3171
+    }
+  },
+  {
+    "id": "prd_LtLosKqidpTd1M",
+    "name": "A5 Dotted Notebook, Recycled Paper",
+    "shortDescription": "192-page lay-flat notebook on 100gsm recycled paper.",
+    "inStock": 200,
+    "allowSellingWhenOutOfStock": false,
+    "category": null,
+    "priceList": {
+      "gbpMinor": 749,
+      "eurMinor": 853
+    }
+  },
+  {
+    "id": "prd_jpCitUgpW3ryQe",
+    "name": "Soy Wax Candle, Fig & Cedar",
+    "shortDescription": "Hand-poured 220g soy candle with a cotton wick. Around 45 hours burn time.",
+    "inStock": 0,
+    "allowSellingWhenOutOfStock": false,
+    "category": null,
+    "priceList": {
+      "gbpMinor": 1833,
+      "eurMinor": 2032
+    }
+  },
+  {
+    "id": "prd_klJtaQABburSm8",
+    "name": "Desk Cable Management Kit",
+    "shortDescription": "Under-desk cable tray with reusable ties and adhesive clips.",
+    "inStock": 45,
+    "allowSellingWhenOutOfStock": false,
+    "category": null,
+    "priceList": {
+      "gbpMinor": 1666,
+      "eurMinor": 1869
+    }
+  },
+  {
+    "id": "prd_oW2jpkuEy6J8zx",
+    "name": "Jute Rug, Natural, 160×230cm",
+    "shortDescription": "Hand-woven jute rug with a non-slip cotton backing.",
+    "inStock": 6,
+    "allowSellingWhenOutOfStock": false,
+    "category": null,
+    "priceList": {
+      "gbpMinor": 10750,
+      "eurMinor": 12114
+    }
+  }
+]

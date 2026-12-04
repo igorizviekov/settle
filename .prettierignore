@@ -1,0 +1,7 @@
+dist
+node_modules
+coverage
+package-lock.json
+# Generated data and hand-laid-out docs
+seed/*.json
+*.md

@@ -1,0 +1,106 @@
+# Production-like local topology:
+#   caddy (load balancer + SPA) → api ×2 → postgres ← worker ×2 → mailpit
+# `migrate` runs migrations and seeds an empty database, then exits; api and workers wait for it.
+name: settle
+
+x-app-env: &app-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://settle:settle@postgres:5432/settle
+  SESSION_SECRET: ${SESSION_SECRET:-dev-only-session-secret-change-me-0123456789}
+  DEMO_MODE: ${DEMO_MODE:-true}
+  APP_URL: http://localhost:8080
+  ORDER_TTL_MINUTES: ${ORDER_TTL_MINUTES:-10}
+  SWEEP_INTERVAL_MS: ${SWEEP_INTERVAL_MS:-5000}
+  JOB_LEASE_MS: ${JOB_LEASE_MS:-60000}
+  JOB_TIMEOUT_MS: ${JOB_TIMEOUT_MS:-30000}
+  JOB_MAX_ATTEMPTS: ${JOB_MAX_ATTEMPTS:-10}
+  # Shortened from the 30 s production default so retries are visible in demos.
+  JOB_BACKOFF_BASE_MS: ${JOB_BACKOFF_BASE_MS:-5000}
+  SMTP_HOST: mailpit
+  SMTP_PORT: 1025
+  EMAIL_FAILURE_RATE: ${EMAIL_FAILURE_RATE:-0}
+  REFUND_DELAY_MS: ${REFUND_DELAY_MS:-3000}
+  REFUND_FAILURE_RATE: ${REFUND_FAILURE_RATE:-0}
+  DB_POOL_SIZE: 5
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: settle
+      POSTGRES_PASSWORD: settle
+      POSTGRES_DB: settle
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U settle -d settle']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '8025:8025' # web inbox
+      - '1025:1025' # SMTP
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/api.Dockerfile
+    image: settle-api:local
+    command: ['node', 'apps/api/dist/migrate.js']
+    environment: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: settle-api:local
+    pull_policy: never
+    command: ['node', 'apps/api/dist/server.js']
+    environment: *app-env
+    deploy:
+      replicas: 2
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/api/health/ready >/dev/null || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  worker:
+    image: settle-api:local
+    pull_policy: never
+    command: ['node', 'apps/api/dist/worker.js']
+    environment: *app-env
+    deploy:
+      replicas: 2
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  caddy:
+    build:
+      context: .
+      dockerfile: infra/web.Dockerfile
+    image: settle-web:local
+    ports:
+      - '8080:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,0 +1,4 @@
+# Fast checks on every commit: lint + format the staged files, then typecheck the workspace.
+# Tests need Postgres, so they run in `npm run verify` and in CI rather than here.
+npx lint-staged
+npm run typecheck --silent
